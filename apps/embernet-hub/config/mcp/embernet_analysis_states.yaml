@@ -1,0 +1,20 @@
+name: embernet_analysis_states
+handler: EmberNet\Hub\Service\Mcp\CoreApiMcpClient
+url: "http://core-api/api/v1/analysis-states"
+method: GET
+auth:
+  type: bearer
+  token_env: "EMBERNET_API_TOKEN"
+description: "Get analysis states for all sensors in EmberNet. Shows when each sensor was last analysed and how many unanalysed data points are waiting."
+strict: true
+parameters:
+  type: object
+  additionalProperties: false
+  properties:
+    limit:
+      anyOf:
+        - type: integer
+        - type: 'null'
+      description: "Optional limit on number of results"
+  required:
+      - limit

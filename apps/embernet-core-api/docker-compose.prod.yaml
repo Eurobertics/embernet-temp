@@ -1,0 +1,90 @@
+# docker-compose.prod.yml
+services:
+  core_api:
+    image: ghcr.io/eurobertics/embernet-core-api:latest  # kein build: hier, Image kommt aus Registry oder wird vorher gebaut
+    command: sh -c "/usr/local/bin/entrypoint.sh && php-fpm & nginx -g 'daemon off;'"
+    ports:
+      - "8080:80"
+    env_file:
+      - ./secrets/.env.local
+    depends_on:
+      mariadb:
+        condition: service_healthy  # wartet bis MariaDB healthy ist
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      start_period: 10s
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  worker_scheduler:
+    image: ghcr.io/eurobertics/embernet-core-api:latest  # gleiches Image!
+    command: php bin/console messenger:consume scheduler_default --time-limit=3600
+    env_file:
+      - ./secrets/.env.local
+    depends_on:
+      mariadb:
+        condition: service_healthy  # wartet bis MariaDB healthy ist
+      core_api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "bin/console", "embernet:health"]
+      start_period: 10s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  worker_sensorcheck:
+    image: ghcr.io/eurobertics/embernet-core-api:latest
+    command: php bin/console messenger:consume sensorcheck --time-limit=3600
+    env_file:
+      - ./secrets/.env.local
+    depends_on:
+      mariadb:
+        condition: service_healthy  # wartet bis MariaDB healthy ist
+      core_api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "bin/console", "embernet:health"]
+      start_period: 10s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  worker_sensorfetch:
+    image: ghcr.io/eurobertics/embernet-core-api:latest
+    command: php bin/console messenger:consume sensorfetch --time-limit=3600
+    env_file:
+      - ./secrets/.env.local
+    depends_on:
+      mariadb:
+        condition: service_healthy  # wartet bis MariaDB healthy ist
+      core_api:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "php", "bin/console", "embernet:health"]
+      start_period: 10s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  mariadb:
+    image: mariadb:11
+    env_file:
+      - ./secrets/.env.local  # enthält MARIADB_* Variablen
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mariadb_data:

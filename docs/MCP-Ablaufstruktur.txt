@@ -1,0 +1,21 @@
+Client (Browser)          Hub (AgentLoopService)         OpenAI          MCP/Tools
+     |                            |                          |                |
+     |--- POST /api/v1/chat ----->|                          |                |
+     |                            |--- Request + tools ----->|                |
+     |<-- SSE Stream offen -------|                          |                |
+     |                            |<-- token delta ----------|                |
+     |<-- event: token ----------|                          |                |
+     |<-- event: token ----------|                          |                |
+     |                            |<-- function_call_done --|                |
+     |<-- event: tool_start* ----|     (Stream ENDET hier)  |                |
+     |                            |                          X                |
+     |                            |-------- dispatch() ---------------------->|
+     |                            |<-------- result -------------------------|
+     |                            |                          |                |
+     |                            |--- Neuer Request ------->|                |
+     |                            |   (mit tool_result)      |                |
+     |<-- event: token ----------|                          |                |
+     |<-- event: token ----------|                          |                |
+     |                            |<-- response.completed --|                |
+     |<-- event: done -----------|                          X                |
+     X                            X

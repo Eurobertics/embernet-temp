@@ -1,0 +1,18 @@
+[Unit]
+Description=EmberNet Hub Display
+Requires=docker.service embernet-display-console.service
+After=docker.service network-online.target embernet-display-console.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/embernet/embernet-hub-display.env
+ExecStartPre=-/usr/bin/docker rm -f embernet-hub-display
+ExecStart=/usr/bin/docker run --rm --name embernet-hub-display --device=${EMBERNET_HOST_DISPLAY_DEVICE}:/dev/fb0 --device=${EMBERNET_HOST_INPUT_DEVICE}:/dev/input/touchscreen --group-add=${EMBERNET_VIDEO_GID} --group-add=${EMBERNET_INPUT_GID} --env-file=/etc/embernet/embernet-hub-display.env --env=EMBERNET_DISPLAY_DEVICE=/dev/fb0 --env=EMBERNET_INPUT_DEVICE=/dev/input/touchscreen ${EMBERNET_IMAGE}
+ExecStop=/usr/bin/docker stop -t 10 embernet-hub-display
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

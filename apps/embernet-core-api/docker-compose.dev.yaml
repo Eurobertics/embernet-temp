@@ -1,0 +1,44 @@
+services:
+  core-api:
+    container_name: embernet-core-api
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    image: embernet/core-api:dev
+    user: ${USERNAME}
+    volumes:
+      - .:/embernet-core-api:cached
+    command: bash -c "sleep infinity"
+
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_NAME: embernet
+      DB_USER: embernet
+      DB_PASSWORD: embernet
+    depends_on:
+      - mariadb
+    ports:
+      - "8000:80"
+
+  mariadb:
+    container_name: embernet-mariadb
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: embernet
+      MARIADB_USER: embernet
+      MARIADB_PASSWORD: embernet
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./docker/mariadb-test.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3306:3306"  # Optional: für externes Tool-Zugriff (DBeaver etc.)
+
+volumes:
+  mariadb_data:
+
+networks:
+  default:
+    external:
+      name: embernet-dev

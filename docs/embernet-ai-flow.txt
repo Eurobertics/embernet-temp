@@ -1,0 +1,19 @@
+Scheduler
+    → CoreApiClient::getAnalysisStates()
+
+    Für jeden fälligen Sensor:
+    → CoreApiClient::getSensorDataPoints()
+    → CoreApiClient::getAggregatedStats()
+    → CoreApiClient::getAnalysisHistory()
+
+    → AnalysisContextBuilder::build()
+        → Prompt-Kontext als kompaktes JSON-Paket
+
+    → AiBackendClient::chat()
+        → Ollama verarbeitet, gibt rohen Text zurück
+
+    → AiAnalysisResultMapper::fromRawResponse()
+        → parst JSON-String → AiAnalysisResult DTO
+
+    → CoreApiClient::postAnalysisResult()
+        → speichert Ergebnis + aktualisiert States

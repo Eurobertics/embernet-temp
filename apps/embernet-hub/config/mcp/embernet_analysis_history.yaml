@@ -1,0 +1,24 @@
+name: embernet_analysis_history
+handler: EmberNet\Hub\Service\Mcp\CoreApiMcpClient
+url: "http://core-api/api/v1/analysis-history"
+method: GET
+auth:
+  type: bearer
+  token_env: "EMBERNET_API_TOKEN"
+description: "Get AI analysis history for a specific sensor in EmberNet. Returns past analysis results including findings, anomalies and recommendations."
+strict: true
+parameters:
+  type: object
+  additionalProperties: false
+  properties:
+    sensor_identifier:
+      type: string
+      description: "The sensor identifier to get analysis history for"
+    limit:
+      anyOf:
+        - type: integer
+        - type: 'null'
+      description: "Maximum number of analysis results to return. Defaults to 10."
+  required:
+    - sensor_identifier
+    - limit

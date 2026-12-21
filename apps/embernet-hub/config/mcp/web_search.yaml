@@ -1,0 +1,19 @@
+# config/mcp/web_search.yaml
+name: web_search
+handler: EmberNet\Hub\Service\Mcp\WebSearchMcpClient
+url: "https://api.search.brave.com/res/v1/web/search"
+method: GET
+auth:
+  type: x_subscription_token
+  token_env: "BRAVE_SEARCH_API_KEY"
+description: "Search the web for current information"
+strict: true
+parameters:
+  type: object
+  additionalProperties: false
+  properties:
+    query:
+      type: string
+      description: "The search query"
+  required:
+    - query

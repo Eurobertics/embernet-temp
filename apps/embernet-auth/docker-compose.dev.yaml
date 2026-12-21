@@ -1,0 +1,46 @@
+services:
+  embernet-auth:
+    container_name: embernet-auth
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+      args:
+        USERNAME: ${USERNAME}
+        NVIM_VERSION: ${NVIM_VERSION}
+    image: embernet/auth:dev
+    user: ${USERNAME}
+    volumes:
+      - .:/embernet-auth:cached
+    command: bash -c "sleep infinity"
+    environment:
+      DB_HOST: mariadb-auth
+      DB_PORT: 3306
+      DB_NAME: embernet_auth
+      DB_USER: embernet
+      DB_PASSWORD: embernet
+    depends_on:
+      - mariadb-auth
+    ports:
+      - "8001:80"
+
+  mariadb-auth:
+    container_name: embernet-auth-mariadb
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: embernet_auth
+      MARIADB_USER: embernet
+      MARIADB_PASSWORD: embernet
+    volumes:
+      - mariadb_auth_data:/var/lib/mysql
+      - ./docker/mariadb-test.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "3307:3306"
+
+volumes:
+  mariadb_auth_data:
+
+networks:
+  default:
+    external:
+      name: embernet-dev

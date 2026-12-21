@@ -1,0 +1,46 @@
+FROM php:8.4-fpm AS base
+
+# System dependencies
+RUN apt-get update \
+    && apt-get install -y sudo curl zstd git supervisor unzip \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# PHP extensions
+RUN docker-php-ext-install opcache pcntl
+
+# Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+WORKDIR /app
+
+# Composer dependencies (layer caching)
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
+
+# Application files
+COPY . .
+RUN composer dump-autoload --optimize --no-dev
+
+# Permissions
+RUN mkdir -p /app/var/cache /app/var/log && \
+    chown -R www-data:www-data /app/var && \
+    chmod -R 775 /app/var && \
+    chmod -R 777 /app/var/cache
+
+# Ollama installieren
+RUN curl -fsSL https://ollama.com/install.sh | sh
+
+# Configs
+COPY docker/php.ini /usr/local/etc/php/conf.d/custom.ini
+COPY docker/supervisord.conf /etc/supervisord.conf
+
+# Entrypoint
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+HEALTHCHECK --start-period=60s --interval=30s --timeout=5s --retries=3 \
+  CMD curl -f http://localhost:11434 || exit 1
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+

@@ -1,0 +1,14 @@
+[Unit]
+Description=Release the primary framebuffer from the Linux virtual console
+Wants=systemd-udev-settle.service
+After=systemd-udev-settle.service
+Before=docker.service embernet-hub-display.service getty@tty1.service
+Conflicts=getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for console in /sys/class/vtconsole/vtcon*; do grep -q "frame buffer device" "$console/name" && echo 0 > "$console/bind" || true; done'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,40 @@
+name: update_scheduled_task
+handler: EmberNet\Hub\Service\Mcp\CoreApiMcpClient
+url: "http://core-api/api/v1/scheduled-tasks/{id}"
+method: PATCH
+auth:
+  type: bearer
+  token_env: "EMBERNET_API_TOKEN"
+description: "Update an existing scheduled task (partial update). Only provide the fields you want to change. Use list_scheduled_tasks to find the task ID."
+strict: false
+parameters:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      description: "UUID of the task to update."
+    name:
+      type: string
+      description: "New internal name for the task."
+    cron_expression:
+      type: string
+      description: "New cron expression."
+    execute_prompt:
+      type: string
+      description: "New task prompt."
+    description:
+      anyOf:
+        - type: string
+        - type: 'null'
+      description: "New description. Set to null to clear."
+    conversation_title_prefix:
+      anyOf:
+        - type: string
+        - type: 'null'
+      description: "New conversation title prefix. Set to null to clear."
+    is_active:
+      type: boolean
+      description: "Set to false to deactivate the task, true to reactivate."
+  required:
+    - id

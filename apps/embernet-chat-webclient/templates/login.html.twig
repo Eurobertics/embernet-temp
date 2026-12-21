@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EmberNet – Login</title>
+    {{ vite_entry_link_tags('app') }}
+</head>
+<body class="bg-light d-flex align-items-center justify-content-center vh-100">
+
+    <div class="card bg-secondary-subtle shadow" style="width: 380px;">
+        <div class="card-body p-4">
+            <h4 class="card-title text-center mb-4">🔥 EmberNet</h4>
+
+            <div id="error-message" class="alert alert-danger py-2 d-none"></div>
+
+            <form id="login-form">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" class="form-control" id="username" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Passwort</label>
+                    <input type="password" class="form-control" id="password" required>
+                </div>
+                <button type="submit" id="submit-btn" class="btn btn-primary w-100">Anmelden</button>
+            </form>
+        </div>
+    </div>
+
+    {{ vite_entry_script_tags('app') }}
+
+    <script>
+        const form = document.getElementById('login-form');
+        const errorBox = document.getElementById('error-message');
+        const submitBtn = document.getElementById('submit-btn');
+
+        function showError(message) {
+            errorBox.textContent = message;
+            errorBox.classList.remove('d-none');
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorBox.classList.add('d-none');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '...';
+
+            try {
+                const response = await fetch('/api/v1/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('username').value,
+                        password: document.getElementById('password').value,
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    window.location.href = '/chat';
+                } else {
+                    showError(data.message ?? 'Unbekannter Fehler.');
+                }
+            } catch (err) {
+                showError('Verbindungsfehler – bitte erneut versuchen.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Anmelden';
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,24 @@
+name: embernet_raw_data
+handler: EmberNet\Hub\Service\Mcp\CoreApiMcpClient
+url: "http://core-api/api/v1/getrawdata"
+method: GET
+auth:
+  type: bearer
+  token_env: "EMBERNET_API_TOKEN"
+description: "Get raw sensor data for a specific sensor in EmberNet. Returns unprocessed readings directly from the sensor."
+strict: true
+parameters:
+  type: object
+  additionalProperties: false
+  properties:
+    sensor_identifier:
+      type: string
+      description: "The sensor identifier to get raw data for"
+    limit:
+      anyOf:
+        - type: integer
+        - type: 'null'
+      description: "Maximum number of raw data entries to return. Defaults to 10."
+  required:
+      - sensor_identifier
+      - limit

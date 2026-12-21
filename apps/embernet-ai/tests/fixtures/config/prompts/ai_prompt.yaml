@@ -1,0 +1,9 @@
+embernet_ai:
+  prompts:
+    basePrompt: "You are an expert sensor data analyst."
+    inputFormat: "Input: JSON object with sensor data."
+    outputFormat: "Output: JSON object with status, summary, findings, anomalies, confidence."
+    defaultSensorDataset: "Default dataset guidelines apply."
+    temperaturSensor: "This is a temperature sensor. Evaluate temperature trends."
+    unknownSensor: "Unknown sensor type. Apply generic analysis."
+    userPrompt: "Please analyse the following sensor data"

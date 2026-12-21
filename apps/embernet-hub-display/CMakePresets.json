@@ -1,0 +1,62 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "local",
+      "inherits": "base",
+      "displayName": "Local SDL development",
+      "binaryDir": "${sourceDir}/build/local",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EMBERNET_PLATFORM_BACKEND": "SDL"
+      }
+    },
+    {
+      "name": "docker",
+      "inherits": "base",
+      "displayName": "Container SDL development",
+      "binaryDir": "${sourceDir}/build/docker",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "EMBERNET_PLATFORM_BACKEND": "SDL"
+      }
+    },
+    {
+      "name": "release-docker",
+      "inherits": "base",
+      "displayName": "Container Linux framebuffer release",
+      "binaryDir": "${sourceDir}/build/release-docker",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "EMBERNET_PLATFORM_BACKEND": "LINUX"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "local",
+      "configurePreset": "local"
+    },
+    {
+      "name": "docker",
+      "configurePreset": "docker"
+    },
+    {
+      "name": "release-docker",
+      "configurePreset": "release-docker"
+    }
+  ]
+}

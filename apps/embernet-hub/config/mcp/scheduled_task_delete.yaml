@@ -1,0 +1,18 @@
+name: delete_scheduled_task
+handler: EmberNet\Hub\Service\Mcp\CoreApiMcpClient
+url: "http://core-api/api/v1/scheduled-tasks/{id}"
+method: DELETE
+auth:
+  type: bearer
+  token_env: "EMBERNET_API_TOKEN"
+description: "Permanently delete a scheduled task. Use list_scheduled_tasks to find the task ID. This cannot be undone."
+strict: true
+parameters:
+  type: object
+  additionalProperties: false
+  properties:
+    id:
+      type: string
+      description: "UUID of the task to delete."
+  required:
+    - id

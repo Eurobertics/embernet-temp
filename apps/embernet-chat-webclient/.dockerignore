@@ -1,0 +1,21 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Vite build output (wird im Image durch Stage 1 gebaut)
+public/build/
+
+# Symfony
+var/
+vendor/
+
+# Dev/IDE
+.env.local
+.env.*.local
+.git/
+.gitignore
+Dockerfile*
+*.md
+
+# Tests
+tests/

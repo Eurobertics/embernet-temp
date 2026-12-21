@@ -1,0 +1,21 @@
+name: list_scheduled_tasks
+handler: EmberNet\Hub\Service\Mcp\CoreApiMcpClient
+url: "http://core-api/api/v1/scheduled-tasks"
+method: GET
+auth:
+  type: bearer
+  token_env: "EMBERNET_API_TOKEN"
+description: "List all of Ember's scheduled tasks (proactive reminders and briefings). Use the optional 'active' filter to show only active or inactive tasks."
+strict: true
+parameters:
+  type: object
+  additionalProperties: false
+  properties:
+    active:
+      anyOf:
+        - type: string
+          enum: ["true", "false"]
+        - type: 'null'
+      description: "Filter by active status. 'true' returns only active tasks, 'false' only inactive. Omit to return all."
+  required:
+    - active

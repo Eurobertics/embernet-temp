@@ -1,0 +1,17 @@
+name: fetch_url
+handler: EmberNet\Hub\Service\Mcp\FetchUrlMcpClient
+url: null
+method: GET
+auth:
+  type: none
+description: "Fetch and read the content of a given URL. Use this when the user provides a specific URL to analyze or read."
+strict: true
+parameters:
+  type: object
+  additionalProperties: false
+  properties:
+    url:
+      type: string
+      description: "The full URL to fetch including https://"
+  required:
+    - url

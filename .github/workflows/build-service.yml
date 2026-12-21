@@ -1,0 +1,153 @@
+name: Build Service Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: 'Service to build (e.g., embernet-core-api)'
+        required: true
+        type: choice
+        options:
+          - embernet-water-level-sensor
+          - embernet-core-api
+          - embernet-ai
+          - embernet-auth
+          - embernet-chat-webclient
+          - embernet-hub
+          - embernet-hub-display
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: embernet_test
+          MARIADB_USER: embernet
+          MARIADB_PASSWORD: embernet
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        if: inputs.service != 'embernet-hub-display'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ctype, iconv, pdo_mysql, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+
+      - name: Install PHP dependencies
+        if: inputs.service != 'embernet-hub-display'
+        working-directory: ./apps/${{ inputs.service }}
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare sensor test database directory
+        if: inputs.service == 'embernet-water-level-sensor'
+        working-directory: ./apps/embernet-water-level-sensor
+        run: mkdir -p var/data
+
+      - name: Prepare Core integration test database
+        if: inputs.service == 'embernet-core-api'
+        working-directory: ./apps/embernet-core-api
+        env:
+          DATABASE_URL: mysql://embernet:embernet@127.0.0.1:3306/embernet?serverVersion=11.8.6-MariaDB&charset=utf8mb4
+        run: php bin/console doctrine:migrations:migrate --env=test --no-interaction
+
+      - name: Run unit tests
+        if: inputs.service != 'embernet-hub-display'
+        working-directory: ./apps/${{ inputs.service }}
+        shell: bash
+        run: |
+          case "${{ inputs.service }}" in
+            embernet-ai)
+              php bin/phpunit tests/Service
+              ;;
+            embernet-core-api)
+              php bin/phpunit tests/Unit
+              DATABASE_URL='mysql://embernet:embernet@127.0.0.1:3306/embernet?serverVersion=11.8.6-MariaDB&charset=utf8mb4' \
+                php bin/phpunit tests/Integration/Controller/SaveAiAnalysedResultsControllerTest.php
+              ;;
+            embernet-chat-webclient)
+              echo "No PHP unit tests defined for embernet-chat-webclient."
+              ;;
+            *)
+              php bin/phpunit tests/Unit
+              ;;
+          esac
+
+      - name: Set up Node.js
+        if: inputs.service == 'embernet-chat-webclient'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/embernet-chat-webclient/package-lock.json
+
+      - name: Validate Hub Display release build
+        if: inputs.service == 'embernet-hub-display'
+        working-directory: ./apps/embernet-hub-display
+        run: docker build --file Dockerfile.prod --tag embernet-hub-display:test .
+
+      - name: Build webclient assets
+        if: inputs.service == 'embernet-chat-webclient'
+        working-directory: ./apps/embernet-chat-webclient
+        run: |
+          npm ci
+          npm run build
+
+  build-and-push:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Sanitize repo slug
+        uses: actions/github-script@v7
+        id: repo_slug
+        with:
+          result-encoding: string
+          script: return `ghcr.io/${{ github.repository_owner }}`.toLowerCase()
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/${{ inputs.service }}
+          file: ./apps/${{ inputs.service }}/Dockerfile.prod
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.repo_slug.outputs.result }}/${{ inputs.service }}:${{ github.sha }}
+            ${{ steps.repo_slug.outputs.result }}/${{ inputs.service }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,37 @@
+services:
+  embernet-auth:
+    image: ghcr.io/eurobertics/embernet-auth:latest
+    ports:
+      - "8081:80"
+    env_file:
+      - ./secrets/.env.local
+    volumes:
+      - ./secrets/jwt:/app/config/jwt:ro
+    depends_on:
+      mariadb-auth:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      start_period: 10s
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mariadb-auth:
+    image: mariadb:11
+    container_name: embernet-auth-mariadb
+    env_file:
+      - ./secrets/.env.local
+    volumes:
+      - mariadb_auth_data:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mariadb_auth_data:

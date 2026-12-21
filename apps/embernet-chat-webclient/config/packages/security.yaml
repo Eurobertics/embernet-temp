@@ -1,0 +1,33 @@
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\InMemoryUser: 'bcrypt'
+
+    providers:
+        jwt_user_provider:
+            memory:
+                users: ~
+
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+
+        login:
+            pattern: ^/login
+            security: false
+
+        api_login:
+            pattern: ^/api/v1/login
+            security: false
+
+        main:
+            lazy: true
+            provider: jwt_user_provider
+            custom_authenticators:
+                - EmberNet\Chat\WebClient\Security\JwtAuthenticator
+            entry_point: EmberNet\Chat\WebClient\Security\JwtAuthenticator
+
+    access_control:
+        - { path: ^/login, roles: PUBLIC_ACCESS }
+        - { path: ^/api/v1/login, roles: PUBLIC_ACCESS }
+        - { path: ^/, roles: ROLE_USER }

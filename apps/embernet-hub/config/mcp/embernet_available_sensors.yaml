@@ -1,0 +1,14 @@
+name: embernet_available_sensors
+handler: EmberNet\Hub\Service\Mcp\CoreApiMcpClient
+url: "http://core-api/api/v1/getsensors"
+method: GET
+auth:
+  type: bearer
+  token_env: "EMBERNET_API_TOKEN"
+description: "List all available sensors in the EmberNet network"
+strict: true
+parameters:
+  type: object
+  additionalProperties: false
+  properties: {}
+  required: []

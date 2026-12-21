@@ -1,0 +1,47 @@
+FROM debian:trixie AS build
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        cmake \
+        git \
+        libcurl4-openssl-dev \
+        ninja-build \
+        pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+COPY . .
+
+RUN cmake --preset release-docker \
+    && cmake --build --preset release-docker --parallel
+
+FROM debian:trixie-slim AS runtime
+
+ENV TZ=Europe/Berlin
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        libcurl4t64 \
+        tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG USER_UID=1000
+ARG USER_GID=1000
+
+RUN groupadd --gid "${USER_GID}" embernet \
+    && useradd \
+        --uid "${USER_UID}" \
+        --gid "${USER_GID}" \
+        --no-create-home \
+        --shell /usr/sbin/nologin \
+        embernet
+
+COPY --from=build /workspace/build/release-docker/embernet-hub-display /usr/local/bin/embernet-hub-display
+
+USER embernet
+ENTRYPOINT ["/usr/local/bin/embernet-hub-display"]

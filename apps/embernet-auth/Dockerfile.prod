@@ -1,0 +1,48 @@
+FROM php:8.4-fpm-alpine AS base
+
+# System dependencies
+RUN apk add --no-cache \
+    mariadb-client \
+    nginx \
+    supervisor \
+    curl \
+    git \
+    unzip
+
+# PHP extensions
+RUN docker-php-ext-install pdo pdo_mysql opcache pcntl
+
+# Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+WORKDIR /app
+
+# Composer dependencies (layer caching)
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --optimize-autoloader --no-scripts --no-interaction
+
+# Application files
+COPY . .
+RUN composer dump-autoload --optimize --no-dev
+
+# Permissions
+RUN mkdir -p /app/var/cache /app/var/log && \
+    chown -R www-data:www-data /app/var && \
+    chmod -R 775 /app/var && \
+    chmod -R 777 /app/var/cache
+
+# Configs
+COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/default.conf /etc/nginx/http.d/default.conf
+COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-custom.conf
+COPY docker/php.ini /usr/local/etc/php/conf.d/custom.ini
+COPY docker/supervisord.conf /etc/supervisord.conf
+
+# Entrypoint
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+EXPOSE 80
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"]

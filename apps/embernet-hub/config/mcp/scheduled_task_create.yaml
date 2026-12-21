@@ -1,0 +1,44 @@
+name: create_scheduled_task
+handler: EmberNet\Hub\Service\Mcp\CoreApiMcpClient
+url: "http://core-api/api/v1/scheduled-tasks"
+method: POST
+auth:
+  type: bearer
+  token_env: "EMBERNET_API_TOKEN"
+description: "Create a new scheduled task for Ember. Ember will autonomously run the given prompt on a cron schedule and save the result as a new conversation. Use standard cron expressions (e.g. '0 7 * * *' for every day at 7am)."
+strict: true
+parameters:
+  type: object
+  additionalProperties: false
+  properties:
+    name:
+      type: string
+      description: "Internal name / slug for the task, e.g. 'morning_briefing'."
+    cron_expression:
+      type: string
+      description: "Standard cron expression defining when the task runs, e.g. '0 7 * * *'."
+    execute_prompt:
+      type: string
+      description: "Full task description that Ember will act upon autonomously, e.g. 'Hole die aktuellen Kellerdaten und teile sie mit.'."
+    description:
+      anyOf:
+        - type: string
+        - type: 'null'
+      description: "Optional human-readable explanation of the task."
+    conversation_title_prefix:
+      anyOf:
+        - type: string
+        - type: 'null'
+      description: "Optional prefix for the conversation title, e.g. 'Morgen-Briefing'. The '[Ember]' prefix is added automatically."
+    is_active:
+      anyOf:
+        - type: boolean
+        - type: 'null'
+      description: "Whether the task is active. Defaults to true."
+  required:
+    - name
+    - cron_expression
+    - execute_prompt
+    - description
+    - conversation_title_prefix
+    - is_active
